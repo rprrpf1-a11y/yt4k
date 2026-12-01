@@ -1,0 +1,417 @@
+    <!-- URL Analyzer Form -->
+    <form id="analyzeForm" class="url-form">
+      <div class="input-wrap">
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+        <input
+          id="urlInput"
+          type="url"
+          placeholder="{{ tool.placeholder if tool and tool.placeholder else 'Paste video or post URL...' }}"
+          autocomplete="off"
+          required
+        />
+        <button id="pasteBtn" type="button" class="btn-inline" title="Paste from clipboard">Paste</button>
+        <button id="clearBtn" type="button" class="btn-inline hidden" title="Clear URL">Clear</button>
+      </div>
+      <button id="analyzeBtn" type="submit" class="btn btn-primary btn-lg">
+        <span class="btn-label">Analyze</span>
+        <span class="spinner hidden"></span>
+      </button>
+    </form>
+
+    <div id="errorBanner" class="alert alert-error hidden">
+      <span id="errorText"></span>
+    </div>
+  </section>
+
+  <!-- Loaded Media Workspace -->
+  <section id="mediaWorkspace" class="workspace hidden">
+    <div id="videoSummaryCard" class="summary-card hidden">
+      <div class="thumb-box">
+        <img id="summaryThumb" src="" alt="Thumbnail" />
+        <span id="summaryDuration" class="duration-chip">0:00</span>
+        <span id="summary4kChip" class="uhd-chip hidden">4K UHD</span>
+      </div>
+      <div class="summary-meta">
+        <div class="meta-top-row">
+          <span id="summaryChannel" class="channel-tag">Channel</span>
+          <span id="summaryDate" class="meta-muted"></span>
+          <span id="summaryViews" class="meta-muted"></span>
+        </div>
+        <h2 id="summaryTitle">Video Title</h2>
+        <div class="summary-actions">
+          <a id="openOriginalLink" href="#" target="_blank" rel="noopener" class="link-subtle">Open Original ↗</a>
+          <button id="switchToPlaylistBtn" type="button" class="btn btn-outline btn-sm hidden">
+            Load Full Playlist
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unified Tool Tabs -->
+    <div id="toolTabsBar" class="tabs-bar">
+      <button class="tab-btn active" data-tab="video">4K Video</button>
+      <button class="tab-btn" data-tab="audio">Audio</button>
+      <button class="tab-btn" data-tab="clip">Clip &amp; GIF</button>
+      <button class="tab-btn" data-tab="subtitles">Subtitles</button>
+      <button class="tab-btn" data-tab="thumbnails">Thumbnails &amp; Info</button>
+      <button class="tab-btn hidden" id="playlistTabBtn" data-tab="playlist">Playlist</button>
+    </div>
+
+    <!-- TAB 1: 4K VIDEO -->
+    <div id="tab-video" class="tab-panel active">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Video Quality</h3>
+            <p class="panel-sub">Streams directly to your browser—no server wait.</p>
+          </div>
+          <div class="options-row">
+            <label class="field-inline">
+              <span>Format</span>
+              <select id="videoContainer">
+                <option value="mp4" selected>MP4</option>
+                <option value="mkv">MKV</option>
+                <option value="webm">WebM</option>
+              </select>
+            </label>
+            <label class="field-inline">
+              <span>Codec</span>
+              <select id="videoCodec">
+                <option value="auto" selected>Auto Best</option>
+                <option value="av1">AV1</option>
+                <option value="vp9">VP9</option>
+                <option value="h264">H.264 (≤1080p)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div id="presetsGrid" class="presets-grid"></div>
+
+        <div class="advanced-accordions">
+          <details class="raw-streams-box">
+            <summary>Advanced Embed Options (uses background queue)</summary>
+            <div class="toggles-bar">
+              <label class="check-pill">
+                <input type="checkbox" id="optChapters" checked />
+                <span>Metadata</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" id="optThumbnail" />
+                <span>Embed Cover Thumbnail</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" id="optSubs" />
+                <span>Embed Subtitles (EN)</span>
+              </label>
+            </div>
+          </details>
+
+          <details class="raw-streams-box">
+            <summary>Pro Stream Inspector (Raw Format IDs)</summary>
+            <div class="streams-split">
+              <div>
+                <h4>Video Streams</h4>
+                <div class="table-scroll">
+                  <table class="stream-table">
+                    <thead>
+                      <tr><th>ID</th><th>Res</th><th>FPS</th><th>Codec</th><th>Ext</th><th>Size</th><th></th></tr>
+                    </thead>
+                    <tbody id="rawVideoBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <h4>Audio Streams</h4>
+                <div class="table-scroll">
+                  <table class="stream-table">
+                    <thead>
+                      <tr><th>ID</th><th>Codec</th><th>Bitrate</th><th>Ext</th><th>Size</th></tr>
+                    </thead>
+                    <tbody id="rawAudioBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: AUDIO STUDIO -->
+    <div id="tab-audio" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Audio Extractor</h3>
+            <p class="panel-sub">Instant conversion &amp; stream in MP3, M4A, FLAC, WAV, or OPUS.</p>
+          </div>
+          <label class="check-pill">
+            <input type="checkbox" id="audioEmbedThumb" />
+            <span>Embed Cover Art (queue)</span>
+          </label>
+        </div>
+
+        <div class="audio-grid">
+          <div class="audio-card" data-format="mp3" data-bitrate="320">
+            <div class="audio-top">
+              <div class="audio-title">MP3 • 320k</div>
+              <span class="audio-badge">POPULAR</span>
+            </div>
+            <div class="audio-desc">Studio-grade universal MP3</div>
+            <button type="button" class="btn btn-primary btn-sm audio-dl-btn">Download MP3</button>
+          </div>
+          <div class="audio-card" data-format="mp3" data-bitrate="192">
+            <div class="audio-top"><div class="audio-title">MP3 • 192k</div></div>
+            <div class="audio-desc">Compact &amp; crisp</div>
+            <button type="button" class="btn btn-outline btn-sm audio-dl-btn">Download MP3</button>
+          </div>
+          <div class="audio-card" data-format="m4a" data-bitrate="256">
+            <div class="audio-top"><div class="audio-title">M4A / AAC</div></div>
+            <div class="audio-desc">Native Apple &amp; mobile audio</div>
+            <button type="button" class="btn btn-outline btn-sm audio-dl-btn">Download M4A</button>
+          </div>
+          <div class="audio-card" data-format="flac" data-bitrate="0">
+            <div class="audio-top">
+              <div class="audio-title">FLAC</div>
+              <span class="audio-badge badge-uhd">LOSSLESS</span>
+            </div>
+            <div class="audio-desc">Archival lossless compression</div>
+            <button type="button" class="btn btn-outline btn-sm audio-dl-btn">Download FLAC</button>
+          </div>
+          <div class="audio-card" data-format="wav" data-bitrate="0">
+            <div class="audio-top"><div class="audio-title">WAV (PCM)</div></div>
+            <div class="audio-desc">Uncompressed for video editors</div>
+            <button type="button" class="btn btn-outline btn-sm audio-dl-btn">Download WAV</button>
+          </div>
+          <div class="audio-card" data-format="opus" data-bitrate="160">
+            <div class="audio-top"><div class="audio-title">OPUS</div></div>
+            <div class="audio-desc">High-efficiency native audio</div>
+            <button type="button" class="btn btn-outline btn-sm audio-dl-btn">Download OPUS</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CLIPPER & GIF -->
+    <div id="tab-clip" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Video Clipper &amp; GIF Maker</h3>
+            <p class="panel-sub">Cut and download only the exact segment you want.</p>
+          </div>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn active" data-clip-mode="clip">Video Clip</button>
+            <button type="button" class="seg-btn" data-clip-mode="gif">Animated GIF</button>
+          </div>
+        </div>
+
+        <div class="clip-controls">
+          <div class="time-inputs-row">
+            <label class="field-box">
+              <span>Start Time</span>
+              <input type="text" id="clipStart" value="0:00" placeholder="0:00" />
+            </label>
+            <label class="field-box">
+              <span>End Time</span>
+              <input type="text" id="clipEnd" value="0:15" placeholder="0:15" />
+            </label>
+            <div class="field-box">
+              <span>Length</span>
+              <div id="clipDurReadout" class="readout-box">15s</div>
+            </div>
+          </div>
+
+          <div class="range-sliders">
+            <div class="slider-row">
+              <span>Start</span>
+              <input type="range" id="clipStartSlider" min="0" max="60" value="0" step="1" />
+            </div>
+            <div class="slider-row">
+              <span>End</span>
+              <input type="range" id="clipEndSlider" min="1" max="60" value="15" step="1" />
+            </div>
+          </div>
+
+          <div class="clip-footer-row">
+            <div id="clipVideoOptions" class="options-row">
+              <label class="field-inline">
+                <span>Quality</span>
+                <select id="clipHeight">
+                  <option value="2160">4K (2160p)</option>
+                  <option value="1440">2K (1440p)</option>
+                  <option value="1080" selected>1080p</option>
+                  <option value="720">720p</option>
+                </select>
+              </label>
+              <label class="field-inline">
+                <span>Format</span>
+                <select id="clipContainer">
+                  <option value="mp4" selected>MP4</option>
+                  <option value="mkv">MKV</option>
+                  <option value="webm">WebM</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="clipGifOptions" class="options-row hidden">
+              <label class="field-inline">
+                <span>FPS</span>
+                <select id="gifFps">
+                  <option value="10">10 fps</option>
+                  <option value="15" selected>15 fps</option>
+                  <option value="20">20 fps</option>
+                  <option value="24">24 fps</option>
+                </select>
+              </label>
+              <label class="field-inline">
+                <span>Width</span>
+                <select id="gifWidth">
+                  <option value="480">480 px</option>
+                  <option value="640" selected>640 px</option>
+                  <option value="800">800 px</option>
+                  <option value="1080">1080 px</option>
+                </select>
+              </label>
+            </div>
+
+            <button id="startClipBtn" type="button" class="btn btn-primary">
+              Download Cut Segment
+            </button>
+          </div>
+
+          <div id="clipChaptersQuick" class="chapters-quick hidden">
+            <div class="quick-label">Fill from chapters:</div>
+            <div id="clipChaptersList" class="chapter-chips"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SUBTITLES -->
+    <div id="tab-subtitles" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Subtitles &amp; Transcripts</h3>
+            <p class="panel-sub">Download manual or auto-captions as clean text, SRT, or VTT.</p>
+          </div>
+        </div>
+
+        <div class="sub-toolbar">
+          <label class="field-inline">
+            <span>Language</span>
+            <select id="subLangSelect"></select>
+          </label>
+          <label class="field-inline">
+            <span>Format</span>
+            <select id="subFormatSelect">
+              <option value="txt" selected>TXT (Transcript)</option>
+              <option value="srt">SRT</option>
+              <option value="vtt">VTT</option>
+            </select>
+          </label>
+          <button id="previewSubBtn" type="button" class="btn btn-outline">Preview</button>
+          <button id="downloadSubBtn" type="button" class="btn btn-primary">Download</button>
+          <button id="copySubBtn" type="button" class="btn btn-ghost hidden">Copy</button>
+        </div>
+
+        <div id="subEmptyState" class="empty-note hidden">No subtitles or auto-captions found for this video.</div>
+        <pre id="subPreviewBox" class="transcript-box hidden"></pre>
+      </div>
+    </div>
+
+    <!-- TAB 5: THUMBNAILS & INFO -->
+    <div id="tab-thumbnails" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Thumbnails</h3>
+            <p class="panel-sub">Download original thumbnails or convert to PNG / WebP.</p>
+          </div>
+        </div>
+        <div id="thumbnailsGrid" class="thumbs-grid"></div>
+      </div>
+
+      <div class="panel-card mt-16">
+        <div class="meta-grid">
+          <div>
+            <div class="meta-header-row">
+              <h4>Tags</h4>
+              <button id="copyTagsBtn" type="button" class="btn btn-ghost btn-sm">Copy Tags</button>
+            </div>
+            <div id="tagsContainer" class="tags-wrap"></div>
+          </div>
+          <div>
+            <div class="meta-header-row">
+              <h4>Description</h4>
+              <button id="copyDescBtn" type="button" class="btn btn-ghost btn-sm">Copy</button>
+            </div>
+            <pre id="descBox" class="desc-box"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: PLAYLIST BATCH -->
+    <div id="tab-playlist" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3 id="playlistTitle">Playlist Batch</h3>
+            <p id="playlistSubtitle" class="panel-sub">Select videos to bundle into a ZIP archive.</p>
+          </div>
+          <div class="options-row">
+            <label class="field-inline">
+              <span>Mode</span>
+              <select id="plMode">
+                <option value="video" selected>Video (MP4)</option>
+                <option value="audio">Audio Only</option>
+              </select>
+            </label>
+            <label class="field-inline" id="plHeightWrap">
+              <span>Quality</span>
+              <select id="plHeight">
+                <option value="2160">4K (2160p)</option>
+                <option value="1440">2K (1440p)</option>
+                <option value="1080" selected>1080p</option>
+                <option value="720">720p</option>
+              </select>
+            </label>
+            <label class="field-inline hidden" id="plAudioWrap">
+              <span>Format</span>
+              <select id="plAudioFormat">
+                <option value="mp3" selected>MP3 320k</option>
+                <option value="m4a">M4A</option>
+                <option value="flac">FLAC</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="pl-actions-bar">
+          <div class="pl-select-btns">
+            <button id="plSelectAll" type="button" class="btn btn-ghost btn-sm">Select All</button>
+            <button id="plSelectNone" type="button" class="btn btn-ghost btn-sm">None</button>
+            <span id="plSelectedCount" class="meta-muted">0 selected</span>
+          </div>
+          <button id="plDownloadBtn" type="button" class="btn btn-primary">Download ZIP</button>
+        </div>
+
+        <div id="playlistItems" class="playlist-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hidden until a Batch/GIF job is queued -->
+  <section id="queueSection" class="queue-section hidden">
+    <div class="queue-header">
+      <h3>Processing Queue</h3>
+      <span class="meta-muted">GIF &amp; Playlist batch tasks</span>
+    </div>
+    <div id="queueList" class="queue-list"></div>
+  </section>
